@@ -1,0 +1,25 @@
+# Public repository allowlist: unknown files stay private by default.
+# Add new source/documentation paths deliberately; never force-add credentials.
+*
+!.gitignore
+!.gitattributes
+!README.md
+!SECURITY.md
+!pyproject.toml
+!requirements.txt
+!/a2ac/
+!/a2ac/*.py
+!/a2ac/web/
+!/a2ac/web/index.html
+!/a2ac/web/app.css
+!/a2ac/web/app.js
+!/tests/
+!/tests/*.py
+!/.github/
+!/.github/workflows/
+!/.github/workflows/ci.yml
+!/docs/
+!/docs/images/
+!/docs/images/workbench-light.png
+!/docs/images/workbench-dark.png
+!/docs/images/workbench-mobile.png

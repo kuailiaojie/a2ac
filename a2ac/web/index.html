@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>本地导出工作台 · a2ac</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='%23206a5c' stroke-width='2' d='M6 7h11M6 13h7M6 19h7M19 13l7 6-7 6M15 19h11'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/assets/app.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace-title">跳到工作台</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#workspace" aria-label="a2ac 本地导出工作台">
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M6 7h11M6 13h7M6 19h7M19 13l7 6-7 6M15 19h11"/></svg>
+        <span>a2ac<span class="brand-caption">本地工作台</span></span>
+      </a>
+      <nav class="topnav" aria-label="主导航">
+        <a href="#workspace">导出</a>
+        <a href="#history">历史</a>
+        <a href="#diagnostics">环境</a>
+      </nav>
+      <div class="appearance">
+        <label for="theme">外观</label>
+        <select id="theme" name="theme">
+          <option value="system">跟随系统</option>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="page" id="workspace">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">LOCAL / OAUTH EXPORT</p>
+        <h1 id="workspace-title" tabindex="-1">本地导出工作台</h1>
+        <p class="page-intro">从一份输入开始，按源行追踪每一次授权与导出。</p>
+      </div>
+      <div class="connection-meta">
+        <span class="connection-state" id="connection-state" data-state="connecting"><span class="state-dot" aria-hidden="true"></span><span id="connection-label">正在连接本机服务</span></span>
+        <span class="mono quiet" id="app-version">版本等待连接</span>
+      </div>
+    </div>
+
+    <div class="security-note">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 4.5 6v5c0 4.4 3 8 7.5 10 4.5-2 7.5-5.6 7.5-10V6L12 3Z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg>
+      <p><strong>仅连接本机服务</strong><span class="security-divider" aria-hidden="true"> / </span>账号凭据不写入浏览器存储。OAuth 授权会连接相应服务，或经你指定的固定代理。</p>
+    </div>
+
+    <noscript><div class="notice notice-error">此工作台需要 JavaScript 才能安全携带本页会话凭据。请启用 JavaScript，再从可信本机终端重新打开完整地址。</div></noscript>
+    <div class="notice notice-warning" id="connection-notice" hidden>
+      <div><strong id="connection-title"></strong><p id="connection-detail"></p></div>
+      <button class="button button-small" id="reconnect" type="button" hidden>重新连接</button>
+    </div>
+    <p class="storage-note hint" id="storage-note" hidden>浏览器不允许会话存储；本页凭据仅留在当前页面内存。刷新后请重新打开终端中的完整地址。</p>
+
+    <div class="workbench">
+      <form id="export-form" class="setup-pane" action="/api/jobs" method="post" aria-labelledby="setup-title" autocomplete="off" novalidate>
+        <fieldset id="task-fields" class="task-fields" disabled>
+          <legend class="sr-only" id="setup-title">导入与导出设置</legend>
+          <section class="setup-section">
+            <div class="section-heading">
+              <div class="section-title"><span class="section-number" aria-hidden="true">01</span><h2>导入来源</h2></div>
+              <button class="text-button" id="clear-input" type="button">清空输入</button>
+            </div>
+            <div class="drop-zone" id="drop-zone">
+              <svg class="import-icon" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M23 5H11a3 3 0 0 0-3 3v24a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3V14L23 5Z"/><path d="M23 5v9h9M14 21h12M14 27h8"/></svg>
+              <label class="drop-title" for="source-file">将账号文件拖到这里</label>
+              <p class="hint" id="file-help">UTF-8 文本 · 单个文件不超过 10 MiB</p>
+              <input id="source-file" name="source_file" type="file" accept=".txt,text/plain" aria-describedby="file-help source-meta input-feedback">
+            </div>
+            <div class="source-meta" id="source-meta"><span class="source-name" id="source-name">尚未选择来源</span><span class="mono quiet" id="source-size"></span></div>
+            <progress id="file-progress" aria-label="读取本地文件" hidden></progress>
+
+            <details class="paste-details" id="paste-details">
+              <summary>或直接粘贴内容</summary>
+              <div class="disclosure-content">
+                <label for="source-text">账号文本</label>
+                <p class="hint" id="paste-help">粘贴后替代已选文件；只在本页内存暂存，成功提交任务后清空。</p>
+                <textarea id="source-text" name="source_text" rows="5" maxlength="10485760" spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="paste-help format-help input-feedback"></textarea>
+              </div>
+            </details>
+            <details class="format-details">
+              <summary>输入格式与安全边界</summary>
+              <div class="disclosure-content prose" id="format-help">
+                <p>每个非空行包含三段，用四个连字符分隔：</p>
+                <code class="format-code">邮箱----密码----2FA密钥</code>
+                <ul>
+                  <li>没有 2FA 密钥时，也要保留末尾的 <code>----</code>。</li>
+                  <li>空行忽略，每批最多 1,000 个账号，文本最多 10 MiB。</li>
+                  <li>仅处理你拥有或已获授权的账号；请勿分享包含会话凭据的工作台地址。</li>
+                  <li>格式校验不登录账号，也不证明密码、2FA 密钥或现有令牌有效。</li>
+                </ul>
+              </div>
+            </details>
+            <div class="validation-toolbar">
+              <button class="button" id="validate-input" type="button">校验格式</button>
+              <span class="hint" id="validation-label">可先校验，也可直接开始</span>
+            </div>
+            <p class="field-feedback" id="input-feedback" hidden></p>
+            <div class="validated-preview" id="validated-preview" hidden>
+              <p class="preview-heading">源行预览 <span class="quiet">/ 内容始终隐藏</span></p>
+              <ol id="validated-lines" class="preview-lines" role="list"></ol>
+              <p class="hint" id="validated-more" hidden></p>
+            </div>
+          </section>
+
+          <section class="setup-section settings-section">
+            <div class="section-heading"><div class="section-title"><span class="section-number" aria-hidden="true">02</span><h2>导出设置</h2></div><span class="hint">路径仅用于本机</span></div>
+            <div class="field">
+              <label for="output">输出目录</label>
+              <input id="output" name="output" type="text" value="output" maxlength="2048" required spellcheck="false" autocapitalize="none" aria-describedby="output-help form-feedback">
+              <p class="hint" id="output-help">相对路径以工具的运行目录为基准；不会上传到远程存储。</p>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="browser">浏览器</label>
+                <select id="browser" name="browser" aria-describedby="browser-help">
+                  <option value="auto">自动选择</option>
+                  <option value="chrome">Google Chrome</option>
+                  <option value="msedge">Microsoft Edge</option>
+                  <option value="chromium">Chromium</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="timeout">单账号超时 <span class="label-unit">秒</span></label>
+                <input id="timeout" name="timeout" type="number" min="10" max="600" step="1" value="120" required inputmode="numeric" aria-describedby="timeout-help form-feedback">
+              </div>
+            </div>
+            <div class="form-grid paired-hints"><p class="hint" id="browser-help">只使用本机已安装的浏览器。</p><p class="hint" id="timeout-help">10–600 秒，默认 120 秒。</p></div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="limit">本次条数 <span class="label-unit">可选</span></label>
+                <input id="limit" name="limit" type="number" min="1" max="1000" step="1" placeholder="留空处理全部" inputmode="numeric" aria-describedby="limit-help form-feedback">
+                <p class="hint" id="limit-help">仅处理前 N 个账号，建议先试 1 条。</p>
+              </div>
+              <div class="field">
+                <label for="retries">临时网络重试</label>
+                <select id="retries" name="retries" aria-describedby="retry-help">
+                  <option value="0">不重试</option>
+                  <option value="1" selected>最多 1 次</option>
+                  <option value="2">最多 2 次</option>
+                  <option value="3">最多 3 次</option>
+                </select>
+              </div>
+            </div>
+            <p class="policy-note" id="retry-help">重试仅限提交认证信息前的临时网络失败。不猜测凭据，不重试验证挑战，也不重试限流。</p>
+            <fieldset class="checkbox-fields">
+              <legend class="sr-only">浏览器与已有文件</legend>
+              <div class="checkbox-row"><input id="headless" name="headless" type="checkbox"><label for="headless">隐藏浏览器窗口 <span class="hint">默认显示，便于留意授权过程</span></label></div>
+              <div class="checkbox-row"><input id="overwrite" name="overwrite" type="checkbox"><label for="overwrite">覆盖已有导出 <span class="hint">默认跳过已有完整文件，不检查令牌有效性</span></label></div>
+            </fieldset>
+            <details class="advanced-details" id="proxy-details">
+              <summary>固定 HTTP 代理 <span class="summary-hint">可选</span></summary>
+              <div class="disclosure-content">
+                <div class="checkbox-row"><input id="proxy-enabled" name="proxy_enabled" type="checkbox"><label for="proxy-enabled">本次任务使用固定代理</label></div>
+                <p class="hint" id="proxy-help">只使用一个固定地址，不轮换代理。用户名和密码单独填写，不要嵌入 URL。</p>
+                <fieldset id="proxy-fields" class="proxy-fields" disabled>
+                  <legend class="sr-only">固定代理设置</legend>
+                  <div class="field"><label for="proxy-server">HTTP 代理地址</label><input id="proxy-server" name="proxy_server" type="url" placeholder="http://proxy.example.invalid:8080" maxlength="2048" spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="proxy-help proxy-server-help form-feedback"><p class="hint" id="proxy-server-help">格式为 http://主机:端口，不含路径、查询参数或凭据。</p></div>
+                  <div class="form-grid">
+                    <div class="field"><label for="proxy-username">代理用户名 <span class="label-unit">可选</span></label><input id="proxy-username" name="proxy_username" type="text" maxlength="256" spellcheck="false" autocapitalize="none" autocomplete="off" aria-describedby="form-feedback"></div>
+                    <div class="field"><label for="proxy-password">代理密码 <span class="label-unit">可选</span></label><input id="proxy-password" name="proxy_password" type="password" maxlength="1024" autocomplete="off" aria-describedby="proxy-password-help form-feedback"></div>
+                  </div>
+                  <p class="hint" id="proxy-password-help">密码不持久化，成功提交任务后立即清空。</p>
+                </fieldset>
+              </div>
+            </details>
+          </section>
+        </fieldset>
+        <div class="submit-area">
+          <p class="field-feedback" id="form-feedback" tabindex="-1" hidden></p>
+          <button class="button button-primary start-button" id="start-job" type="submit" disabled><span id="start-label">开始授权与导出</span><svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+          <p class="hint" id="start-help">同一时间只运行一个任务。成功提交后，原始输入会从本页清空。</p>
+        </div>
+      </form>
+
+      <section class="activity-pane" aria-labelledby="activity-title">
+        <div class="section-heading activity-heading">
+          <div class="section-title"><span class="section-number" aria-hidden="true">03</span><h2 id="activity-title" tabindex="-1">任务现场</h2></div>
+          <span class="status-badge" id="job-status" data-status="idle">尚未开始</span>
+        </div>
+        <div class="activity-empty" id="activity-empty">
+          <svg class="empty-illustration" viewBox="0 0 104 104" fill="none" aria-hidden="true"><path d="M31 14h30l17 17v54a5 5 0 0 1-5 5H31a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5Z"/><path d="M61 14v17h17M37 46h3m8 0h18M37 58h3m8 0h18M37 70h3m8 0h11"/><path class="illustration-accent" d="M18 36h10m-5-5 5 5-5 5"/></svg>
+          <h3>等待第一份输入</h3>
+          <p>导入并开始后，这里会显示实际进度。<br>只显示源文件行号，不展示邮箱、密码或令牌。</p>
+          <ol class="empty-steps"><li>导入来源</li><li>校验格式</li><li>授权并导出</li></ol>
+        </div>
+        <div id="job-content" hidden>
+          <div class="job-meta"><span id="job-caption">当前任务</span><button class="text-button" id="view-active" type="button" hidden>查看正在运行的任务</button></div>
+          <div class="progress-heading"><label for="job-progress">任务进度</label><span class="mono" id="progress-ratio">0 / 0</span></div>
+          <progress id="job-progress" max="1" value="0" aria-describedby="job-detail"></progress>
+          <p class="job-detail" id="job-detail"></p>
+          <p class="counts-summary" id="counts-summary"></p>
+          <p class="job-error" id="job-error" hidden></p>
+          <div class="job-actions"><button class="button button-stop" id="stop-job" type="button" hidden>停止任务</button><button class="button" id="download-report" type="button" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg><span id="report-label">下载脱敏报告</span></button></div>
+          <p class="hint" id="stop-help" hidden>停止会保留已写出的文件，未开始的条目将取消。关闭页面不会停止任务。</p>
+          <p class="field-feedback" id="report-feedback" hidden></p>
+          <details class="job-options"><summary>查看本次设置</summary><dl id="job-options-list" class="key-values"></dl></details>
+
+          <div class="results-heading"><h3>逐行结果</h3><div class="filter-control"><label for="result-filter">筛选</label><select id="result-filter" name="result_filter"><option value="all">全部</option><option value="failed">失败</option><option value="success">成功</option><option value="skipped">跳过</option><option value="cancelled">已取消</option></select></div></div>
+          <p class="hint results-count" id="results-count">尚无结果</p>
+          <ol id="results-list" class="line-list" role="list"></ol>
+          <div class="results-empty" id="results-empty"><p id="results-empty-title">尚无结果</p><span class="hint" id="results-empty-detail">完成的条目会按源文件行号显示在这里。</span></div>
+          <button class="button load-more" id="load-more" type="button" hidden>再显示 100 条</button>
+          <details class="event-details"><summary>最近活动 <span class="summary-hint">最多 20 条，已脱敏</span></summary><ol id="event-list" class="event-list" role="list"></ol><p class="hint" id="events-empty">任务尚未产生事件。</p></details>
+        </div>
+      </section>
+    </div>
+
+    <div class="secondary-grid">
+      <section class="history-section" id="history">
+        <div class="section-heading"><h2>任务历史</h2><span class="section-kicker">MEMORY ONLY</span></div>
+        <p class="hint">仅保留运行内存中的记录，界面不写入浏览器存储。最多保留最近 12 个任务；服务退出后清空。</p>
+        <ol id="history-list" class="history-list" role="list"></ol>
+        <p class="secondary-empty" id="history-empty">还没有任务。完成的工作，会在这里留下脱敏记录。</p>
+      </section>
+      <section class="diagnostics-section" id="diagnostics">
+        <div class="section-heading"><h2>环境检查</h2><button class="button button-small" id="run-diagnostics" type="button" disabled>检查本机环境</button></div>
+        <p class="hint">离线检查 Python、Playwright 与浏览器是否可用。不测试账号、不测试代理，也不访问外网。</p>
+        <div id="diagnostics-content" hidden><dl class="key-values" id="diagnostics-values"></dl><ul class="diagnostic-notes" id="diagnostic-notes"></ul></div>
+        <p class="secondary-empty" id="diagnostics-empty">首次使用？先检查环境，再开始授权。</p>
+        <p class="field-feedback" id="diagnostics-feedback" hidden></p>
+      </section>
+    </div>
+    <footer class="page-footer"><p>a2ac <span aria-hidden="true">/</span> 自己的账号，自己的本地文件。</p><p>导出文件包含敏感信息，请妥善保管。</p></footer>
+  </main>
+  <div class="sr-only" id="announcer" role="status" aria-atomic="true"></div>
+  <div class="sr-only" id="error-announcer" role="alert" aria-atomic="true"></div>
+</body>
+</html>
