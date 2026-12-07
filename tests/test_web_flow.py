@@ -44,6 +44,9 @@ class WebFlowTests(unittest.TestCase):
     def open_authenticated(self):
         self.page.goto(self.base + "/#token=" + self.server.token)
         self.page.wait_for_function("() =>!document.querySelector('#start-job').disabled")
+        self.configure_test_options()
+
+    def configure_test_options(self):
         self.page.locator("#browser").select_option("chrome")
         self.page.locator("#headless").check()
         self.page.locator("#output").fill(self.directory.name)
@@ -157,7 +160,12 @@ class WebFlowTests(unittest.TestCase):
         self.page.reload()
         self.page.wait_for_function("() =>!document.querySelector('#task-fields').disabled")
         self.assertEqual(self.page.locator("#history-list li").count(), 0)
+        # Reload intentionally restores product defaults, not prior private options.
+        # Reapply the fixture's headless browser and temporary output directory.
+        self.configure_test_options()
         # The real in-page poll must also remove evicted entries without a reload.
+        self.assertTrue(self.page.locator("#headless").is_checked(), "The second CI job requires headless mode after reload")
+        self.assertEqual(self.page.locator("#output").input_value(), self.directory.name)
         self.input_and_start()
         self.page.wait_for_function("() =>document.querySelector('#job-status').dataset.status === 'completed'", timeout=30000)
         with self.manager.lock:
