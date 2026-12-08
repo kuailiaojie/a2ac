@@ -2,15 +2,28 @@
 
 # a2ac
 
-### 自己的账号，自己的本地文件。
+### OpenAI / ChatGPT 账号 → 本地 OpenAI OAuth JSON 凭据文件
 
-一个中文本地 OAuth 导出工作台。导入、校验、授权、追踪与保存，在同一个界面完成；也保留可脚本化的命令行。
+将你拥有或明确获授权管理的 **OpenAI / ChatGPT 账号登录信息（邮箱、密码及可选的 2FA 验证器密钥）**，通过浏览器登录与 OpenAI Platform OAuth 授权，导出为**同一账号的本地 JSON 令牌文件**。提供中文 WebUI 和可脚本化的命令行。
 
 **本机 WebUI · 有限重试 · 固定代理 · 断点续跑 · 脱敏报告**
 
-[快速开始](#快速开始) · [工作台](#工作台) · [命令行](#命令行) · [安全边界](SECURITY.md)
+[转换关系](#转换关系) · [快速开始](#快速开始) · [工作台](#工作台) · [命令行](#命令行) · [安全边界](SECURITY.md)
 
 </div>
+
+## 转换关系
+
+| 阶段 | 实际内容 |
+| --- | --- |
+| 输入：已有账号 | OpenAI / ChatGPT 账号的登录邮箱、登录密码，以及可选的 2FA 验证器 Base32 密钥；按[输入格式](#1-导入与校验)整理为 TXT，也可直接粘贴 |
+| 处理：登录与授权 | 每个账号使用独立浏览器上下文，通过内置的 OpenAI Platform OAuth / PKCE 流程登录并交换令牌；不是只把 TXT 改写成 JSON，实际导出需要联网授权 |
+| 输出：账号凭据文件 | 每个成功授权的账号对应一个 `openai-<稳定哈希>.json`，`type` 为 `openai`；默认保存在 `output` 目录 |
+
+导出 JSON 包含 `access_token`、`refresh_token`、`id_token`、`email`、`account_id`、`expired` 和 `last_refresh`，以及类型标记 `type`。`account_id` 从授权响应中读取，未提供时为空字符串；不会编造账号 ID。文件名不直接显示邮箱，但文件内容仍包含邮箱和敏感令牌。
+
+**转换的是账号的凭据形式，不是账号身份。** 不会创建、迁移、合并或升级账号，也不生成 API Key。当前实现使用 OpenAI Platform OAuth，**不是 ChatGPT → Codex 账号转换，也不是 Codex 专用授权导出**；是否可供某个下游客户端使用，取决于该客户端接受的授权来源与文件格式，不能只凭 JSON 外形判断兼容。
+
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/workbench-dark.png">
